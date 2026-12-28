@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Crypto Bot — Dashboard</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c2f;--muted:#9aa8bf;--text:#eef3ff;--line:#27334b;--green:#42d392;--red:#ff7272;--blue:#77a9ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111a30,#080c17);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1050px;margin:auto;padding:28px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(23px,4vw,34px);margin:0}.sub,.muted{color:var(--muted)}.pill{border:1px solid #286d53;color:var(--green);padding:6px 11px;border-radius:99px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:22px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.label{color:var(--muted);font-size:13px}.value{font-size:clamp(21px,3vw,29px);font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+section{margin-top:16px}.section-title{font-size:17px;margin:0 0 12px}.chart-wrap{height:245px;position:relative}canvas{width:100%;height:100%}
+.row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.signal{font-weight:700;color:var(--muted)}.buy{color:var(--green)}.hold{color:var(--blue)}.error{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+footer{margin-top:20px;color:var(--muted);font-size:12px;line-height:1.6}a{color:var(--blue)}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}table{font-size:12px}}
+</style>
+</head>
+<body><main>
+<div class="top"><div><h1>Claude Crypto Bot</h1><div class="sub">Панель мониторинга · BTC/USDT · 1D</div></div><span class="pill">PAPER TRADING · БЕЗ ПЛЕЧА</span></div>
+<div class="grid">
+<div class="card"><div class="label">Капитал (equity)</div><div class="value" id="equity">—</div></div>
+<div class="card"><div class="label">Свободный баланс</div><div class="value" id="balance">—</div></div>
+<div class="card"><div class="label">Нереализованный P/L</div><div class="value" id="unrealized">—</div></div>
+<div class="card"><div class="label">Реализованный P/L</div><div class="value" id="realized">—</div></div>
+</div>
+<section class="card"><h2 class="section-title">Динамика капитала</h2><div class="chart-wrap"><canvas id="chart"></canvas><div id="empty" class="muted">Ожидаем историю наблюдений…</div></div></section>
+<div class="grid">
+<div class="card"><div class="label">Открытые позиции</div><div class="value" id="positions">—</div></div>
+<div class="card"><div class="label">Записей сделок</div><div class="value" id="trades">—</div></div>
+<div class="card"><div class="label">Последний сигнал</div><div class="value" id="signal">—</div></div>
+<div class="card"><div class="label">Цена BTC</div><div class="value" id="price">—</div></div>
+</div>
+<section class="card"><h2 class="section-title">Последние наблюдения</h2><div id="history" class="muted">Загрузка…</div></section>
+<footer>Данные читаются из публичного файла <code>monitoring.json</code>. Данные автоматически обновляются каждые 5 минут; можно также обновить страницу вручную. Это мониторинг бумажной торговли, не финансовая рекомендация и не гарантия доходности. <span id="updated"></span></footer>
+</main>
+<script>
+const DATA_URL='https://raw.githubusercontent.com/DarkCloak197/claude-crypto-dashboard./main/monitoring.json';
+const fmt=n=>Number(n||0).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT';
+function setValue(id,v){document.getElementById(id).textContent=v}
+let cachedSnapshots=[];
+function draw(points){
+ const canvas=document.getElementById('chart'),wrap=canvas.parentElement,empty=document.getElementById('empty');
+ const w=wrap.clientWidth,h=wrap.clientHeight,dpr=window.devicePixelRatio||1;
+ canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext('2d');c.scale(dpr,dpr);
+ if(!points.length){empty.style.display='block';return}empty.style.display='none';
+ const vals=points.map(p=>Number(p.equity||0)),min=Math.min(...vals),max=Math.max(...vals),range=max-min||1;
+ const pad={l:12,r:12,t:18,b:24},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+ c.strokeStyle='#27334b';c.lineWidth=1;c.beginPath();for(let i=0;i<4;i++){let y=pad.t+i*ch/3;c.moveTo(pad.l,y);c.lineTo(w-pad.r,y)}c.stroke();
+ c.strokeStyle='#77a9ff';c.lineWidth=2.5;c.beginPath();
+ vals.forEach((v,i)=>{const x=pad.l+(vals.length===1?cw/2:i*cw/(vals.length-1)),y=pad.t+ch-(v-min)/range*ch;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+ c.fillStyle='#9aa8bf';c.font='11px system-ui';c.fillText(fmt(max),pad.l,pad.t-3);c.fillText(fmt(min),pad.l,h-3);
+}
+async function load(){
+ try{
+  const res=await fetch(DATA_URL+'?t='+Date.now(),{cache:'no-store'});if(!res.ok)throw Error('GitHub вернул '+res.status);
+  const data=await res.json(),s=(data.snapshots||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)),last=s[s.length-1];
+  cachedSnapshots=s;
+  if(!last)throw Error('История пока пуста');
+  setValue('equity',fmt(last.equity));setValue('balance',fmt(last.balance));setValue('unrealized',fmt(last.unrealized_pnl));setValue('realized',fmt(last.realized_pnl));
+  setValue('positions',last.open_positions);setValue('trades',last.trade_count);
+  const sig=(last.signals||[]).find(x=>x.symbol==='BTC/USDT')||(last.signals||[])[0];
+  setValue('signal',sig?sig.signal:'—');setValue('price',sig?fmt(sig.price):'—');
+  const history=document.getElementById('history');history.innerHTML='';
+  s.slice().reverse().slice(0,10).forEach(item=>{
+   const row=document.createElement('div');row.className='row';
+   const left=document.createElement('span');left.textContent=item.date+' · '+((item.signals||[]).map(x=>x.symbol+': '+x.signal).join(', ')||'без сигнала');
+   const right=document.createElement('strong');right.textContent=fmt(item.equity);
+   row.append(left,right);history.append(row);
+  });
+  document.getElementById('updated').textContent=' Последнее сохранение: '+(data.updated_at||last.timestamp||last.date);
+  draw(s);
+ }catch(e){document.getElementById('history').textContent='Не удалось загрузить данные: '+e.message;document.getElementById('empty').textContent='Проверь доступность файла истории';}
+}
+load();setInterval(load,5*60*1000);window.addEventListener('resize',()=>draw(cachedSnapshots));
+</script></body></html>
