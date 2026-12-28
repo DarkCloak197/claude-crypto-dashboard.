@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "snapshots": [
+    {
+      "date": "2026-12-28",
+      "timestamp": "2026-12-28T19:35:01.764899+00:00",
+      "balance": 50.0,
+      "equity": 50.0,
+      "unrealized_pnl": 0.0,
+      "realized_pnl": 0,
+      "open_positions": 0,
+      "trade_count": 0,
+      "signals": [
+        {
+          "symbol": "BTC/USDT",
+          "signal": "HOLD",
+          "price": 48549.8
+        }
+      ]
+    }
+  ],
+  "updated_at": "2026-12-28T19:35:01.764899+00:00"
+}
