@@ -51,7 +51,24 @@
           "price": 48602.5
         }
       ]
+    },
+    {
+      "date": "2026-12-31",
+      "timestamp": "2026-12-31T07:07:52.009791+00:00",
+      "balance": 50.0,
+      "equity": 50.0,
+      "unrealized_pnl": 0.0,
+      "realized_pnl": 0,
+      "open_positions": 0,
+      "trade_count": 0,
+      "signals": [
+        {
+          "symbol": "BTC/USDT",
+          "signal": "HOLD",
+          "price": 50928.4
+        }
+      ]
     }
   ],
-  "updated_at": "2026-12-30T07:03:56.235057+00:00"
+  "updated_at": "2026-12-31T07:07:52.009791+00:00"
 }
